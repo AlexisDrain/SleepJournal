@@ -3,7 +3,8 @@ import * as SQLite from 'expo-sqlite';
 import { getHoursMethod, type HoursMethod } from '@/lib/advanced';
 import { clearWaitingEdits, waitingEdits } from '@/lib/pendingEdits';
 import { currentNight, weekdayOf } from '@/lib/time';
-import type { Entry, EntryPatch, Nap, RoutineItem, RoutinePhase, Tag } from '@/lib/types';
+import { EMPTY_NOTE } from '@/lib/routineTick';
+import type { Entry, EntryPatch, Nap, RoutineItem, RoutinePhase, RoutineValue, Tag } from '@/lib/types';
 import { migrate } from './migrations';
 import { transaction } from './transaction';
 import { claimWebDatabase, explainStorageError } from './webStorage';
@@ -329,6 +330,9 @@ const deletedName = async () => {
   return `Deleted item #${Math.max(0, ...taken) + 1}`;
 };
 
+/** What a past tick becomes when "nothing" changes to another type. A time can't be made up, so not to time. */
+export const KEEP_TICK: Partial<Record<RoutineItem['kind'], RoutineValue>> = { text: EMPTY_NOTE, number: 0 };
+
 const routine = {
   list: liveItems,
   /** With the deleted ones, for the sync. */
@@ -357,7 +361,17 @@ const routine = {
 
   update: async (id: number, body: RoutineEdit) => {
     const db = await getDb();
-    const now = await db.getFirstAsync<{ phase: RoutinePhase; archived: number }>(`SELECT phase, archived FROM routine_items WHERE id = ?`, id);
+    const now = await db.getFirstAsync<{ phase: RoutinePhase; archived: number; kind: RoutineItem['kind'] }>(`SELECT phase, archived, kind FROM routine_items WHERE id = ?`, id);
+    // "Nothing" becoming a note or a number: past ticks stay ticked, as a note not written yet or a 0.
+    // Saved as edits, so the Google Sheet's "yes" cells change too (a note column would read "yes" as a note).
+    const tick = now?.kind === 'check' && body.kind && body.kind !== 'check' ? KEEP_TICK[body.kind] : undefined;
+    if (tick !== undefined) {
+      const nights = await db.getAllAsync<{ nightOf: string }>(
+        `SELECT e.night_of AS nightOf FROM entry_routine r JOIN entries e ON e.id = r.entry_id WHERE r.item_id = ?`, id);
+      await transaction(db, async (tx) => {
+        for (const { nightOf } of nights) await writeEntry(tx, nightOf, { routine: { [id]: tick } });
+      });
+    }
     // Moved to another list: it joins the end of that list.
     const moved = body.phase !== undefined && now !== null && body.phase !== now.phase;
     if (body.archived === false) await db.runAsync(`UPDATE routine_items SET hidden_since = NULL WHERE id = ?`, id);

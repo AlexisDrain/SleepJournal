@@ -26,3 +26,19 @@ test('the count of answered nights that fixes an item\'s type', async () => {
   await store.saveEntry('2026-11-02', { routine: { [item.id]: null } }); // unticked
   assert.equal(await store.routine.answeredNights(item.id), 1);
 });
+
+test('"nothing" with ticks can become a note or a number: the ticks stay ticked, and go to the sheet', async () => {
+  const item = await store.routine.create({ label: 'Exercise', phase: 'anytime', kind: 'check' });
+  const counted = await store.routine.create({ label: 'Stretches', phase: 'anytime', kind: 'check' });
+  await store.saveEntry('2026-12-01', { routine: { [item.id]: true, [counted.id]: true } });
+  await store.saveEntry('2026-12-02', { routine: { [item.id]: true } });
+  await store.markSynced(await store.getEntry('2026-12-01') as never, (await store.unsyncedFields()).get('2026-12-01')!);
+  await store.routine.update(item.id, { kind: 'text' });
+  await store.routine.update(counted.id, { kind: 'number' });
+  const entries = await store.listEntries({ from: '2026-12-01', to: '2026-12-02' });
+  const night = (n: string) => entries.find((e) => e.nightOf === n)!;
+  assert.equal(night('2026-12-01').routine[item.id], '?');
+  assert.equal(night('2026-12-02').routine[item.id], '?');
+  assert.equal(night('2026-12-01').routine[counted.id], 0);
+  assert.match((await store.unsyncedFields()).get('2026-12-01')!, new RegExp(`routine:${item.id}`), 'the sheet gets the change');
+});

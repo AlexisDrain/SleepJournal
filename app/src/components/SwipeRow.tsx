@@ -4,7 +4,15 @@ import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture
 import { colors, space } from '@/lib/theme';
 import { useWide } from '@/lib/useLayout';
 
-/** Drag a row to the left to reveal Edit / Hide. Not on phones, where a sideways drag changes tabs: Edit does both there. */
+/**
+ * Drag a row to the left to reveal Edit / Hide. Not in the phone apps, where a sideways drag changes
+ * tabs, and not with a mouse, where dragging selects text in the row's note: the Routines page's
+ * Edit button does both there.
+ */
+/** A web page used mainly with a mouse or trackpad (not a touchscreen). */
+const usesMouse = () =>
+  Platform.OS === 'web' && typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches;
+
 export function SwipeRow({ children, onEdit, onHide }: { children: ReactNode; onEdit: () => void; onHide: () => void }) {
   const ref = useRef<SwipeableMethods>(null);
   const wide = useWide();
@@ -19,7 +27,7 @@ export function SwipeRow({ children, onEdit, onHide }: { children: ReactNode; on
       <Text style={{ color: colors.bg, fontWeight: '700' }}>{label}</Text>
     </Pressable>
   );
-  if (Platform.OS !== 'web' && !wide) return children;
+  if ((Platform.OS !== 'web' && !wide) || usesMouse()) return children;
   return (
     <ReanimatedSwipeable
       ref={ref}

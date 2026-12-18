@@ -143,13 +143,17 @@ export default function StatsScreen() {
 
   const header = (
     <View style={{ gap: space.md }}>
-      {/* Dreams and Sheet belong to Stats. On phones this card is the way to them (the bottom bar
-          has no room); wide screens also have them in the menu, and show the two side by side. */}
+      {/* Dreams, Routine notes and Sheet belong to Stats. On phones this card is the way to them (the bottom bar
+          has no room); wide screens also have them in the menu, and show them side by side. */}
       <Card title="More from your journal">
         <View style={wide ? { flexDirection: 'row', gap: space.md } : { gap: space.md }}>
           <View style={{ flex: wide ? 1 : undefined, gap: space.sm }}>
             <Button title="☁ Dreams" color={colors.chip} textColor={colors.text} onPress={() => router.navigate('/dreams')} />
             <Muted>Every dream you wrote down, to read back.</Muted>
+          </View>
+          <View style={{ flex: wide ? 1 : undefined, gap: space.sm }}>
+            <Button title={'✎\uFE0E Routine notes'} color={colors.chip} textColor={colors.text} onPress={() => router.navigate('/notes')} />
+            <Muted>What you wrote in your routine's notes, day by day.</Muted>
           </View>
           <View style={{ flex: wide ? 1 : undefined, gap: space.sm }}>
             <Button title="▦ Sheet" color={colors.chip} textColor={colors.text} onPress={() => router.navigate('/sheet')} />

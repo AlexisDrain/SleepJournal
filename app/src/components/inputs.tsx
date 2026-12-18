@@ -191,7 +191,8 @@ export function Routine({ items, values, onChange, nightOf, phase, accent, onEdi
                 )}
               </View>
               {item.kind === 'text' && done && (
-                <Input autoFocus={v === EMPTY_NOTE} value={typeof v === 'string' && v !== EMPTY_NOTE ? v : ''} placeholder={item.label} maxLength={TEXT_MAX}
+                // Wraps onto more lines as it grows (up to the box's most, then it scrolls), starting at one line.
+                <Input multiline style={{ minHeight: 0 }} numberOfLines={Platform.OS === 'web' ? 1 : undefined} autoFocus={v === EMPTY_NOTE} value={typeof v === 'string' && v !== EMPTY_NOTE ? v : ''} placeholder={item.label} maxLength={TEXT_MAX}
                   onChangeText={(t) => onChange(item.id, typedText(t))} />
               )}
             </View>

@@ -22,7 +22,7 @@ export default function TabsLayout() {
   // Phone app: the four tabs are pages you can drag between (see PhoneTabs), so all of them stay ready.
   const pages = Platform.OS !== 'web' && !wide;
   const Nav = pages ? PhoneTabs : Tabs;
-  // Phones keep four tabs along the bottom; Dreams and Sheet are buttons on the Stats page instead.
+  // Phones keep four tabs along the bottom; Dreams, Routine notes and Sheet are buttons on the Stats page instead.
   // Wide screens have room for all six in the rail down the left.
   // (Hidden by drawing no button, not with href: null, which on SDK 58 also made the page unreachable.)
   const fromStats = wide
@@ -55,6 +55,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="routines" options={{ title: 'Routines', tabBarIcon: icon('✓') }} />
       <Tabs.Screen name="stats" options={{ title: 'Stats', tabBarIcon: icon('▥') }} />
       <Tabs.Screen name="dreams" options={{ title: 'Dreams', tabBarIcon: icon('☁'), ...fromStats }} />
+      <Tabs.Screen name="notes" options={{ title: 'Routine notes', tabBarIcon: icon('✎'), ...fromStats }} />
       <Tabs.Screen name="sheet" options={{ title: 'Sheet', tabBarIcon: icon('▦'), ...fromStats }} />
       {/* Report: only ever opened from Stats' Report button (it shows what's chosen there), so no tab. */}
       <Tabs.Screen name="report" options={{ title: 'Report', headerLeft: backToStats, tabBarButton: () => null, tabBarItemStyle: { display: 'none' }, lazy: true }} />

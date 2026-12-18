@@ -2,7 +2,8 @@
 // let the app pick one at random. A long dream shows its beginning, with a button to read the rest.
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, ScrollView, Text, View } from 'react-native';
+import { MonthView, ViewSwitch } from '@/components/MonthView';
 import { Button, ErrorBox, Input, Muted, styles } from '@/components/ui';
 import { store } from '@/db/store';
 import { onPulled } from '@/db/sync';
@@ -10,7 +11,8 @@ import { usePullToSync } from '@/lib/usePullToSync';
 import { useThemeName } from '@/lib/displayMode';
 import { colors, space } from '@/lib/theme';
 import { addDays, dayLabel } from '@/lib/time';
-import { NARROW_PAGE, page } from '@/lib/useLayout';
+import { NARROW_PAGE, page, useWide } from '@/lib/useLayout';
+import { setViewMode, useViewMode } from '@/lib/viewMode';
 import type { Entry } from '@/lib/types';
 
 export default function DreamsScreen() {
@@ -21,6 +23,8 @@ export default function DreamsScreen() {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<Entry | null>(null);
+  const wide = useWide();
+  const mode = useViewMode();
 
   const load = useCallback(async () => {
     setError(null);
@@ -47,16 +51,9 @@ export default function DreamsScreen() {
 
   if (loading) return <View style={styles.screen}><ActivityIndicator color={colors.night} style={{ marginTop: space.xl }} /></View>;
 
-  return (
-    <FlatList
-      style={styles.screen}
-      contentContainerStyle={[styles.scroll, page(NARROW_PAGE), { gap: space.md }]}
-      data={shown}
-      keyExtractor={(e) => e.nightOf}
-      keyboardShouldPersistTaps="handled"
-      refreshControl={pullControl}
-      ListHeaderComponent={
+  const header = (
         <View style={{ gap: space.md }}>
+          {wide && <ViewSwitch mode={mode} onChange={setViewMode} />}
           {error && <ErrorBox message={error} onRetry={load} />}
           <Muted>
             {dreams.length === 0 ? 'No dreams yet. Write one in the Journal\'s Morning section and it shows up here.'
@@ -70,7 +67,28 @@ export default function DreamsScreen() {
             </>
           )}
         </View>
-      }
+  );
+
+  // Wide screens can read them as a month calendar, across the whole width. A dream is from the morning after its night.
+  if (wide && mode === 'month') {
+    const byDay = new Map(shown.map((e) => [addDays(e.nightOf, 1), [{ text: e.dream! }]]));
+    return (
+      <ScrollView style={styles.screen} contentContainerStyle={[styles.scroll, { gap: space.lg }]} refreshControl={pullControl} keyboardShouldPersistTaps="handled">
+        <View style={page(NARROW_PAGE)}>{header}</View>
+        <MonthView days={byDay} lines={6} icon="☁" />
+      </ScrollView>
+    );
+  }
+
+  return (
+    <FlatList
+      style={styles.screen}
+      contentContainerStyle={[styles.scroll, page(NARROW_PAGE), { gap: space.md }]}
+      data={shown}
+      keyExtractor={(e) => e.nightOf}
+      keyboardShouldPersistTaps="handled"
+      refreshControl={pullControl}
+      ListHeaderComponent={header}
       // While searching, dreams show in full: the word found may be past the beginning.
       renderItem={({ item }) => <DreamCard e={item} full={!!words} />}
     />
